@@ -5,11 +5,13 @@ import org.pm.patient_service.dto.PatientResponseDTO;
 import org.pm.patient_service.exception.EmailAlreadyExistsException;
 import org.pm.patient_service.exception.PatientNotFoundException;
 import org.pm.patient_service.grpc.BillingServiceGrpcClient;
+import org.pm.patient_service.kafka.KafkaProducer;
 import org.pm.patient_service.mapper.PatientMapper;
 import org.pm.patient_service.model.Patient;
 import org.pm.patient_service.repository.PatientRepository;
 import org.pm.patient_service.service.PatientService;
 import org.springframework.stereotype.Service;
+
 
 import java.time.LocalDate;
 import java.util.List;
@@ -19,8 +21,11 @@ import java.util.UUID;
 public class PatientServiceImpl implements PatientService {
     private final PatientRepository patientRepository;
     private final BillingServiceGrpcClient billingServiceGrpcClient;
+    private final KafkaProducer kafkaProducer;
 
-    public PatientServiceImpl(PatientRepository patientRepository, BillingServiceGrpcClient billingServiceGrpcClient) {
+    public PatientServiceImpl(PatientRepository patientRepository, BillingServiceGrpcClient billingServiceGrpcClient,
+                              KafkaProducer kafkaProducer) {
+        this.kafkaProducer = kafkaProducer;
         this.patientRepository = patientRepository;
         this.billingServiceGrpcClient = billingServiceGrpcClient;
     }
@@ -40,12 +45,10 @@ public class PatientServiceImpl implements PatientService {
         Patient newPatient = patientRepository.save(
                  PatientMapper.toModel(patientRequestDTO));
 
-        var name= newPatient.getFirstName()+" "+newPatient.getLastName();
-
         billingServiceGrpcClient.createBillingAccount(newPatient.getId().toString(),
-                name, newPatient.getEmail());
+                newPatient.getFirstName(),newPatient.getLastName(), newPatient.getEmail());
 
-//        kafkaProducer.sendEvent(newPatient);
+        kafkaProducer.sendEvent(newPatient);
 
         return PatientMapper.toDTO(newPatient);
     }

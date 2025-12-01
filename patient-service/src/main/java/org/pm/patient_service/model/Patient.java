@@ -5,10 +5,10 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
+@Table(name = "patients")
 public class Patient {
 
     @Id
@@ -18,14 +18,13 @@ public class Patient {
     @NotNull
     private String firstName;
 
-   @NotNull
+    @NotNull
     private String lastName;
 
-    @Column( unique = true)
     @Email
     @NotNull
+    @Column(unique = true)
     private String email;
-
 
     @NotNull
     private String address;
@@ -36,12 +35,7 @@ public class Patient {
     @NotNull
     private LocalDate registeredDate;
 
-    @PrePersist
-    public void prePersist() {
-        if (this.registeredDate == null) {
-            this.registeredDate = LocalDate.now();
-        }
-    }
+    // Getters and Setters
 
     public UUID getId() {
         return id;
@@ -98,8 +92,4 @@ public class Patient {
     public void setRegisteredDate(LocalDate registeredDate) {
         this.registeredDate = registeredDate;
     }
-
-
-
-
 }
